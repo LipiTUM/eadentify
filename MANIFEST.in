@@ -1,0 +1,4 @@
+include database/*.json
+include database/*.csv
+include database/ead_database/*.h5
+include database/alex123/*.h5

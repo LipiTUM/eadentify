@@ -1,0 +1,23 @@
+io:
+  import_dir: "/media/csaylan/MorningStar/1_work/1_project/19_ead-lipid-identification/0_rawdata/Demodata_DeepStructuralLipidAnnotation/mgf"
+  output_dir: "/home/csaylan/Desktop/Vault/1_work/1_project/TUM/eadentify/nbs/dev"
+  write_results: True
+sumspecies:
+  rt_tolerance: 25.0
+  mz_tolerance: 0.01
+  median_factor: 0.1
+headgroup:
+  hg_tolerance: 0.025
+  percentile: 90
+  percentage_headgroups: 0.3
+sn_position:
+  sn_tolerance: 0.025
+db_position:
+  db_tolerance: 0.025
+process:
+  show_max: 5
+  combine_spectra: False
+  do_parallel: True
+  number_of_cpu: 4
+logging:
+  log_level: "DEBUG"
