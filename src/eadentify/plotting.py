@@ -1,10 +1,9 @@
-from typing import Tuple
-
+import logging
 import matplotlib.pyplot as plt
 import numpy as np
 import plotly.graph_objects as go
 
-from eadentify.spectrum import Spectrum
+logger = logging.getLogger(__name__)
 
 
 def plot_spectrum_plotly(

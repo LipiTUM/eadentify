@@ -1,5 +1,9 @@
+import logging
+
 import h5py
 import numpy as np
+
+logger = logging.getLogger(__name__)
 
 
 class Spectrum:

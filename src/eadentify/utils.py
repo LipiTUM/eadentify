@@ -1,11 +1,12 @@
 import logging
-import os
 
 import numpy as np
-import yaml
 from pygoslin.domain.LipidLevel import LipidLevel
 
 from eadentify.spectrum import Spectrum
+
+logger = logging.getLogger(__name__)
+
 
 def ppm_to_mz(mz: float, ppm: float):
     return mz * 1e-6 * ppm

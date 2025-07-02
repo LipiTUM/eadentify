@@ -1,20 +1,31 @@
+import logging
+import re
 from pathlib import Path
+from typing import List
 
 import h5py
+import numpy as np
 import pandas as pd
 import pyopenms as oms
 import pyteomics.mgf as py_mgf
 from pygoslin.domain.LipidLevel import LipidLevel
-from pyteomics import mgf
 
 from eadentify.spectrum import Spectrum
 
+logger = logging.getLogger(__name__)
+
 
 class IO_eadentify:
-    def __init__(self, config):
-        self.config = config
+    def __init__(self):
+        """
+        Initializes the IO_eadentify class.
+        This class provides methods to read and write mass spectrometry data
+        in various formats such as mzML and MGF.
+        """
+        pass
 
-    def readMZML(self, file: str, returnMS2only: bool = True) -> pd.DataFrame:
+    @staticmethod
+    def readMZML(file: str, returnMS2only: bool = True) -> pd.DataFrame:
         """
         Reads in a mzML file and returns a pandas DataFrame containing the
         precursor m/z, retention time, m/z array and intensity array.
@@ -44,63 +55,116 @@ class IO_eadentify:
             df = df[["PrecursorMz", "RT", "mzarray", "intarray"]]
         else:
             df = experiment.get_df()
-
+        del experiment
+        
         return df
+    
+    @staticmethod
+    def parse_mgf(file_content: str) -> List[dict]:
+        """
+        Parse a MGF file content and return a list of dictionaries containing
+        the metadata and peak information for each spectrum.
 
+        Args:
+            file_content (str): The MGF file content.
+
+        Returns:
+            List[dict]: A list of dictionaries containing the metadata and peak
+                information for each spectrum.
+        """
+        entries = []
+        lines = file_content.strip().split("\n")
+        metadata = {}
+        mz_values = []
+        intensity_values = []
+        peaks_started = False
+
+        # Iterate through the lines of the MGF file
+        for line in lines:
+            line = line.strip()
+
+            if not line:
+                continue
+
+            # Check for the start of a new spectrum
+            if line.startswith("BEGIN IONS"):
+                metadata = {}
+                mz_values = []
+                intensity_values = []
+                peaks_started = False
+
+            # Check for the end of a spectrum
+            elif line.startswith("END IONS"):
+                entries.append(
+                    {
+                        "metadata": metadata,
+                        "m/z array": np.array(mz_values),
+                        "intensity array": np.array(intensity_values),
+                    }
+                )
+
+            # Parse the metadata of a spectrum
+            elif "=" in line and not peaks_started:
+                key, value = line.split("=", 1)
+                metadata[str.lower(key.strip())] = value.strip()
+
+            # Parse the peaks of a spectrum
+            else:
+                parts = re.split(r"\s+", line)
+                if len(parts) == 2:
+                    mz_values.append(float(parts[0]))
+                    intensity_values.append(float(parts[1]))
+
+        return entries
+    
+    @staticmethod
     def readMGF(
-        self,
         file: str,
-        platform: str = "msdial",
     ) -> pd.DataFrame:
         """
-        Reads in a MGF file and returns a pandas DataFrame containing the
-        precursor m/z, retention time, m/z array and intensity array.
+        Reads in an MGF file and returns a pandas DataFrame containing
+        the MS2 spectra.
+
+        The DataFrame contains the following columns:
+            - PrecursorMz: The m/z of the precursor ion.
+            - RT: The retention time of the precursor ion.
+            - mzarray: The m/z values of the peaks in the spectrum.
+            - intarray: The intensity values of the peaks in the spectrum.
 
         Args:
             file (str): The path to the MGF file.
-            platform (str): The platform from which the MGF file was generated.
-                Defaults to 'msdial'.
-
-        Returns:
-            pd.DataFrame: A DataFrame containing the precursor m/z, retention time,
-                m/z array and intensity array.
         """
+        # TODO: mzmine feature ID group by and merge ms2 spectra
         df = pd.DataFrame(columns=["PrecursorMz", "RT", "mzarray", "intarray"])
         fixed_file = Path(file)
-        # Replace : with = and , with . (this is a temporary fix)
+        # Replace : with = and , with . in the file
         fixed_file.write_text(
             fixed_file.read_text().replace(":", "=").replace(",", ".")
         )
-        if platform == "mzmine":
-            mgf_file = mgf.read(file, index_by_scans=True)
-        elif platform == "msdial":
-            mgf_file = mgf.read(file)
-        else:
-            raise ValueError("Platform not recognized")
+        mgf_file = IO_eadentify.parse_mgf(fixed_file.read_text())
         scan_idx = 1
         for spec in mgf_file:
-            # Extract m/z array and intensity array from the spectrum
-            mz = spec["m/z array"].reshape(-1)
-            intensity = spec["intensity array"].reshape(-1)
-            # Handle RT conversion
-            rt_seconds = spec["params"].get("rtinseconds")
-            rt_minutes = spec["params"].get("rtinminutes")
-            if rt_seconds is not None:
-                # Convert seconds to minutes
-                rt = float(rt_seconds) / 60.0
-            elif rt_minutes is not None:
-                rt = float(rt_minutes)
-            else:
-                rt = None
-            precursor = spec["params"]["pepmass"][0]
-            df.loc[scan_idx] = [precursor, rt, mz, intensity]
-            scan_idx += 1
+            if int(spec["metadata"].get("num peaks")) > 5:
+                # Get the m/z and intensity values
+                mz = spec["m/z array"].reshape(-1)
+                intensity = spec["intensity array"].reshape(-1)
+                # Handle RT conversion
+                rt_seconds = spec["metadata"].get("rtinseconds")
+                rt_minutes = spec["metadata"].get("rtinminutes")
 
-        # Remove rows with empty m/z array or intensity array
-        cleaned_df = df[(df["mzarray"].map(len) > 0) & (df["intarray"].map(len) > 0)]
+                if rt_seconds is not None:
+                    rt = float(rt_seconds) / 60.0  # Convert seconds to minutes
+                elif rt_minutes is not None:
+                    rt = float(rt_minutes)
+                else:
+                    rt = None
+                precursor = float(spec["metadata"].get("pepmass"))
+                df.loc[scan_idx] = [precursor, rt, mz, intensity]
+                scan_idx += 1
 
-        return cleaned_df
-
+        return df
+    
+    @staticmethod
     def readOpenMSExp(df):
         """
         Reads in a pandas DataFrame containing OpenMS MS2 spectra
@@ -143,7 +207,8 @@ class IO_eadentify:
         # Return the list of Spectrum objects
         return SpectrumList
 
-    def read_hdf5_group(self, group: h5py.Group):
+    @staticmethod
+    def read_hdf5_group(group: h5py.Group):
         return [Spectrum.from_hdf5(hdf5_dataset=dataset) for dataset in group.values()]
 
     def format_lists(data):
@@ -158,8 +223,8 @@ class IO_eadentify:
 
         return ["/".join(col) for col in cols]
 
+    @staticmethod
     def write_identifications(
-        self,
         candidates,
         lipid_parser,
         name: str = "result",
@@ -239,7 +304,7 @@ class IO_eadentify:
                             total_db_score = f"{total_db_score:.4f}"
 
                         db_info = lipid.get("db_score", [])
-                        db_position, db_score, db_angle = self.format_lists(db_info)
+                        db_position, db_score, db_angle = IO_eadentify.format_lists(db_info)
                         f.write(
                             f"{mz}\t{rt}\t{sum_species}\t{adduct}\t{molecular_species}\t{sn_score}\t{total_db_score}\t{db_position}\t{db_score}\t{db_angle}\t{idx}\t{lipid_class}\t{scan_idx}\n"
                         )
@@ -247,8 +312,8 @@ class IO_eadentify:
                 # Increment the scan index
                 scan_idx += 1
 
+    @staticmethod
     def save_as_mgf(
-        self,
         spectrums,
         filename: str,
         export_style: str = "matchms",
@@ -294,8 +359,8 @@ class IO_eadentify:
             file_mode="a",
         )
 
+    @staticmethod
     def save_as_mzml(
-        self,
         scans,
         output_folder: str,
         filename: str,
@@ -343,3 +408,4 @@ class IO_eadentify:
             exp.addSpectrum(spectrum)
 
         oms.MzMLFile().store(f"{output_folder}/{filename}.mzML", exp)
+        del exp 

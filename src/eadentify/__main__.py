@@ -4,10 +4,7 @@ from rich import traceback
 
 from eadentify import __version__, ead_identification
 
-"""triqler.__main__: executed when bootstrap directory is called as script."""
-
 """Command-line interface."""
-# import click
 
 
 def _parse_args():
@@ -44,4 +41,4 @@ def main():
 
 if __name__ == "__main__":
     traceback.install()
-    main()  # pragma: no cover
+    main()

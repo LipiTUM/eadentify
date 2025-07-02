@@ -3,7 +3,6 @@ import os
 from copy import deepcopy
 from typing import List, Optional, Union
 
-import numpy as np
 import pandas as pd
 from scipy.stats import mode
 from sklearn.cluster import AgglomerativeClustering
@@ -11,7 +10,7 @@ from tqdm import tqdm
 
 from eadentify import utils
 from eadentify.identification import Identification
-from eadentify.read_write import readMGF, readMZML, readOpenMSExp
+from eadentify.read_write import IO_eadentify
 from eadentify.spectrum import Spectrum
 
 logger = logging.getLogger(__name__)
@@ -34,13 +33,16 @@ class Experiment:
 
         if not any([spectra, mgf_file, mzml_file]):
             raise ValueError(
-                "One of 'zlider.Spectrum', '.mgf', or '.mzML' must be provided"
+                "One of 'eadentify.Spectrum', 'mgf', or 'mzML' must be provided"
             )
 
+        io = IO_eadentify()
+        
         # read data from mzML at the file path
         if mzml_file:
+            logger.info(f"Reading mzML file: {mzml_file}")
             self.file_name = os.path.basename(mzml_file)
-            self.ms_df = readMZML(mzml_file)
+            self.ms_df = io.readMZML(mzml_file)
             if combine_spectra:
                 logger.info(
                     f"MS2 spectra are automaticly merged: {self.file_name}",
@@ -48,18 +50,20 @@ class Experiment:
 
                 self.spectra = self.runMS2SpectrumMerge(**kwargs)
             else:
-                self.spectra = readOpenMSExp(self.ms_df)
+                self.spectra = io.readOpenMSExp(self.ms_df)
 
         if mgf_file:
+            logger.info(f"Reading MGF file: {mgf_file}")
             self.file_name = os.path.basename(mgf_file)
-            self.ms_df = readMGF(mgf_file)
+            self.ms_df = io.readMGF(mgf_file)
             if combine_spectra:
                 logger.info(
                     f"MS2 spectra are automaticly merged: {self.file_name}",
                 )
                 self.spectra = self.runMS2SpectrumMerge(**kwargs)
             else:
-                self.spectra = readOpenMSExp(self.ms_df)
+                logger.info("Reading spectra from MGF without merging")
+                self.spectra = io.readOpenMSExp(self.ms_df)
 
         # import via list of spectra
         if spectra:
@@ -144,6 +148,7 @@ class Experiment:
 
     def runLipidIdentification(
         self,
+        identifier: Optional[Identification] = None,
         tolerance=0.01,
         hg_tolerance=0.025,
         percentage_headgroups=0.5,
@@ -159,7 +164,7 @@ class Experiment:
         if tolerance is None:
             tolerance = 0.01
 
-        identifier = Identification()
+        identifier = identifier or Identification()
 
         scans = []
         logger.info(f"Running MS2 Spectrum Identification: {self.file_name}")

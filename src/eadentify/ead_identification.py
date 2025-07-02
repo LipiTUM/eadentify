@@ -5,17 +5,19 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 import yaml
 from pygoslin.parser.Parser import LipidParser
 
+import gc
 from eadentify import __version__
 from eadentify.config import ConfigParser
 from eadentify.experiment import Experiment
-from eadentify.read_write import save_as_mzml, write_identifications
+from eadentify.identification import Identification
+from eadentify.read_write import IO_eadentify
 
 logger = logging.getLogger(__name__)
 
 
 def get_ms_files(config):
     try:
-        logger.debug("Getting mass spectrometry files from import directory.")
+        logger.info("Getting mass spectrometry files from import directory.")
         folder = config.import_dir
         ms_files = [
             file
@@ -28,20 +30,20 @@ def get_ms_files(config):
         )
         return ms_files
     except Exception as e:
-        logger.error(f"Error while getting mass spectrometry files: {e}")
-        logger.debug("Exception details:", exc_info=True)
+        logger.error(f"Error while getting mass spectrometry files: {e}", exc_info=True)
         raise
 
 
-def process_file(file_path, config):
-    lipid_parser = LipidParser()
-    file_name = file_path.stem  # Gets the filename without extension
-
+def process_file(file_path, config, lipid_identifier, lipid_parser):
+    
+    io = IO_eadentify()
+    file_name = file_path.stem  
+    
     try:
-        logger.debug(f"Processing file: {file_path}")
+        logger.info(f"Processing file: {file_name}")
 
         if file_path.suffix.lower() == ".mgf":
-            logger.debug("File is in MGF format. Initializing Experiment class.")
+            logger.info("File is in MGF format. Initializing Experiment class.")
             exp = Experiment(
                 mgf_file=str(file_path),
                 rt_tolerance=config.rt_tolerance,
@@ -50,7 +52,7 @@ def process_file(file_path, config):
                 combine_spectra=config.combine_spectra,
             )
         elif file_path.suffix.lower() == ".mzml":
-            logger.debug("File is in mzML format. Initializing Experiment class.")
+            logger.info("File is in mzML format. Initializing Experiment class.")
             exp = Experiment(
                 mzml_file=str(file_path),
                 rt_tolerance=config.rt_tolerance,
@@ -63,6 +65,7 @@ def process_file(file_path, config):
             raise ValueError(f"Unsupported file format: {file_path}")
 
         lipids, scans = exp.runLipidIdentification(
+            identifier=lipid_identifier,
             tolerance=config.mz_tolerance,
             hg_tolerance=config.hg_tolerance,
             percentage_headgroups=config.percentage_headgroups,
@@ -74,12 +77,12 @@ def process_file(file_path, config):
         )
 
         if config.write_results:
-            logger.debug("Writing results to output directory.")
+            logger.info("Writing results to output directory.")
             results_dir = config.output_dir / "results"
             results_dir.mkdir(parents=True, exist_ok=True)
 
             logger.info("Writing results: %s", file_name)
-            write_identifications(
+            io.write_identifications(
                 lipids,
                 lipid_parser,
                 name=file_name,
@@ -90,14 +93,12 @@ def process_file(file_path, config):
             ms2_dir.mkdir(parents=True, exist_ok=True)
 
             logger.info("Saving MS2 scans: %s", file_name)
-            save_as_mzml(scans, ms2_dir, f"{file_name}_MS2")
+            io.save_as_mzml(scans, ms2_dir, f"{file_name}_MS2")       
 
-        logger.info("Processed file: %s", file_name)
         return file_name, lipids, scans
 
     except Exception as e:
-        logger.error(f"Error processing file {file_name}: {e}")
-        logger.debug("Exception details:", exc_info=True)
+        logger.error(f"Error processing file {file_name}: {e}", exc_info=True)
         return file_name, f"Error: {e}"
 
 
@@ -105,11 +106,14 @@ def process_files_parallel(mzml_files, config):
     number_of_cpu = config.number_of_cpu
 
     results = []
+    lipid_identifier = Identification()
+    lipid_parser = LipidParser()
+    
     try:
-        logger.debug("Initializing parallel processing.")
+        logger.info("Initializing parallel processing.")
         with ProcessPoolExecutor(max_workers=number_of_cpu) as executor:
             futures = {
-                executor.submit(process_file, file, config): file for file in mzml_files
+                executor.submit(process_file, file, config, lipid_identifier, lipid_parser): file for file in mzml_files
             }
 
             for future in as_completed(futures):
@@ -118,12 +122,10 @@ def process_files_parallel(mzml_files, config):
                     result = future.result()
                     results.append(result)
                 except Exception as e:
-                    logger.error(f"Error in processing for file {file}: {e}")
-                    logger.debug("Exception details:", exc_info=True)
                     results.append((file, f"Error: {e}"))
+                    raise
     except Exception as e:
-        logger.error(f"Error in parallel processing: {e}")
-        logger.debug("Exception details:", exc_info=True)
+        logger.error(f"Error in parallel processing: {e}", exc_info=True)
         raise
 
     return results
@@ -151,28 +153,31 @@ def run(config_file: str):
     logger.info(f"EADentify version {__version__}")
     logger.info("Job executed with the following config:")
     logger.info(yaml.dump(config._config, sort_keys=False))
-
+    
     do_parallel = config.do_parallel
-
+    
     try:
         mzml_files = get_ms_files(config)
-
+    
         if not mzml_files:
             logger.warning("No mzML files found in the folder.")
             raise FileNotFoundError
 
         if do_parallel:
-            logger.info("Running parallel processing.")
+            logger.info("Parallel will be processing.")
             results = process_files_parallel(mzml_files, config)
         else:
-            logger.info("Running single-threaded processing.")
-            results = [process_file(file, config) for file in mzml_files]
-
-        logger.info("Finished processing all files.")
-        return results
+            logger.info("Single-threaded processing.")
+            lipid_parser = LipidParser()
+            lipid_identifier = Identification()
+            results = [process_file(file, config, lipid_identifier, lipid_parser) for file in mzml_files]
+            
+        del results
+        logger.info("Processing completed for all files.")
+        gc.collect()
+                
     except Exception as e:
-        logger.error(f"Error in EAD identification process: {e}")
-        logger.debug("Exception details:", exc_info=True)
+        logger.error(f"Error in EAD identification process: {e}", exc_info=True)
         raise
 
     finally:
