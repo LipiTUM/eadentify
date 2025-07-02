@@ -1,30 +1,36 @@
 # Taking from the LipidLibrarian @add citations
 
 import logging
+import os
 from pathlib import Path
 from typing import List, Optional, Set
 
+import gdown
 import numpy as np
 import pandas as pd
 from pygoslin.domain.LipidFaBondType import LipidFaBondType
 from pygoslin.domain.LipidLevel import LipidLevel
+from pyteomics.mass import calculate_mass
 
 from eadentify.adduct import Adduct
-from pyteomics.mass import calculate_mass
 
 logger = logging.getLogger(__name__)
 
+# _ZENODO_URL = "https://zenodo.org/record/1234567/files/database.zip?download=1"
+_GDOWN_FILE_ID = "1A84yn5KhaP5kwybF0EDt_gN2g5b_Xufe"
+
 
 class LipidQuery:
-    
-    #TODO: add config targeted search query
+    # TODO: add config targeted search query
 
     DEFAULT_HDF_PATH = Path(__file__).parent / "database/alex123/alex123_db.h5"
 
-    def __init__(self, hdf_path: Optional[str] = None):
-
+    def __init__(self, hdf_path: Optional[str] = None, download_db: bool = False):
         self.hdf_path = hdf_path or self.DEFAULT_HDF_PATH
-        logger.info(f"Alex123API: Loading ALEX123 database from a HDF file...")
+        logger.info("Alex123API: Loading ALEX123 database from a HDF file...")
+
+        if not os.path.exists(self.hdf_path) and download_db:
+            self._download_alex123_db()
 
         try:
             with pd.HDFStore(str(self.hdf_path), "r") as hdf5_store:
@@ -36,11 +42,15 @@ class LipidQuery:
                     "molecular_lipid_species": hdf5_store["molecular_lipid_species"],
                     "fragment": hdf5_store["fragment"],
                 }
-            logger.info(f"Alex123API: Loading ALEX123 database from a HDF file done.")
+            logger.info("Alex123API: Loading ALEX123 database from a HDF file done.")
         except FileNotFoundError as e:
             logger.error(
                 f"Alex123API: Could not find the ALEX123 HDF5 Database. The error '{e}' occurred."
             )
+
+    def _download_alex123_db(self):
+        # TODO: adapt to zenodo (e.g. using urllib3)
+        gdown.download(id=_GDOWN_FILE_ID, output=self.hdf_path, quiet=False, fuzzy=True)
 
     def get_database_table(self, table_name: str) -> pd.DataFrame:
         return self.alex123db[table_name]
@@ -49,7 +59,6 @@ class LipidQuery:
         self,
         adduct_list: Optional[List[str]] = None,
     ):
-
         if adduct_list:
             adducts = []
             for adduct in adduct_list:
@@ -92,7 +101,6 @@ class LipidQuery:
         return results
 
     def get_fragment_by_molecular_lipid_species(self, ids: Set[str]) -> pd.DataFrame:
-
         results = self.get_database_table("fragment")[
             self.get_database_table("fragment").molecular_lipid_species_id.isin(ids)
         ]
@@ -103,7 +111,6 @@ class LipidQuery:
     def get_molecular_lipid_species_by_mz(
         self, mz: float, tolerance: float, adducts: List[str]
     ) -> pd.DataFrame:
-
         all_results = []
         adducts = self.parse_adducts(adducts)
         for adduct in adducts:
@@ -152,7 +159,6 @@ class LipidQuery:
     def get_sum_lipid_species_by_mz(
         self, mz: float, tolerance: float, adducts: List[Adduct]
     ) -> pd.DataFrame:
-
         all_results = []
         adducts = self.parse_adducts(adducts)
         for adduct in adducts:
@@ -229,9 +235,7 @@ class EAD_Query:
         """
         self.lipid_query = lipid_query  # Save the LipidQuery instance
         self.hdf_path = hdf_path or self.DEFAULT_HDF_PATH
-        logger.info(
-            f"EAD fragments: Loading EAD Lipidomics database from a HDF file..."
-        )
+        logger.info("EAD fragments: Loading EAD Lipidomics database from a HDF file...")
 
         try:
             with pd.HDFStore(str(self.hdf_path), "r") as hdf5_store:
@@ -242,7 +246,7 @@ class EAD_Query:
                     "lipidmaps": hdf5_store["lipidmaps"],
                 }
             logger.info(
-                f"EAD fragments: Loading EAD Lipidomics database from a HDF file done."
+                "EAD fragments: Loading EAD Lipidomics database from a HDF file done."
             )
         except FileNotFoundError as e:
             logger.error(
@@ -278,7 +282,6 @@ class EAD_Query:
         self,
         sum_lipid_species_name,
     ):
-
         mask = self.ead_fragments["lipidmaps"]["SumSpecies"] == sum_lipid_species_name
         matched_lipids = self.ead_fragments["lipidmaps"][mask].reset_index().copy()
 
@@ -327,7 +330,6 @@ class EAD_Query:
                 )
             )
         else:
-
             molecular_species_name = (
                 molecular_species.lipid.build_lipid_subspecies_name(
                     LipidLevel.SN_POSITION
@@ -377,7 +379,6 @@ class EAD_Query:
     def accio_db_fragments(
         self, mz: float, lipid_class_name, molecular_species, adduct, db_check
     ):
-
         if not db_check:
             return np.array([])
 

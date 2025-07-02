@@ -1,13 +1,8 @@
 import logging
-from typing import Dict, Any
-import yaml
 from pathlib import Path
+from typing import Any, Dict
 
-logger = logging.getLogger(__name__)
-from pathlib import Path
-from typing import Dict, Any
 import yaml
-import logging
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +37,7 @@ class ConfigParser:
                 "do_parallel": False,
                 "number_of_cpu": 1,
             },
+            "logging": {"log_level": "INFO"},
         }
 
     def parse(self, config_file: str) -> None:
@@ -124,6 +120,7 @@ class ConfigParser:
         if val is None:
             raise KeyError("output_dir not found in configuration")
         return Path(val)
+
 
 # class ConfigParser:
 #     """
@@ -264,35 +261,35 @@ class ConfigParser:
 #     """Get the m/z tolerance."""
 #     return self.sumspecies.get("mz_tolerance")
 
-    # @property
-    # def do_parallel(self) -> bool:
-    #     """Get whether to process in parallel."""
-    #     return self.process.get("do_parallel", False)
+# @property
+# def do_parallel(self) -> bool:
+#     """Get whether to process in parallel."""
+#     return self.process.get("do_parallel", False)
 
-    # @property
-    # def number_of_cpu(self) -> int:
-    #     """Get the number of CPUs to use."""
-    #     return self.process.get("number_of_cpu", 1)
+# @property
+# def number_of_cpu(self) -> int:
+#     """Get the number of CPUs to use."""
+#     return self.process.get("number_of_cpu", 1)
 
-    # @property
-    # def median_factor(self) -> int:
-    #     """Define median factor, default is 2"""
-    #     return self.sumspecies.get("median_factor")
+# @property
+# def median_factor(self) -> int:
+#     """Define median factor, default is 2"""
+#     return self.sumspecies.get("median_factor")
 
-    # @property
-    # def combine_spectra(self) -> bool:
-    #     return self.process.get("combine_spectra")
+# @property
+# def combine_spectra(self) -> bool:
+#     return self.process.get("combine_spectra")
 
-    # def get(self, section: str, key: str, default: Any = None) -> Any:
-    #     """
-    #     Get a configuration value with optional default.
+# def get(self, section: str, key: str, default: Any = None) -> Any:
+#     """
+#     Get a configuration value with optional default.
 
-    #     Args:
-    #         section (str): The configuration section.
-    #         key (str): The key within the section.
-    #         default (Any): Default value if key doesn't exist.
+#     Args:
+#         section (str): The configuration section.
+#         key (str): The key within the section.
+#         default (Any): Default value if key doesn't exist.
 
-    #     Returns:
-    #         Any: The configuration value or default.
-    #     """
-    #     return self._config.get(section, {}).get(key, default)
+#     Returns:
+#         Any: The configuration value or default.
+#     """
+#     return self._config.get(section, {}).get(key, default)
