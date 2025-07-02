@@ -408,4 +408,93 @@ class IO_eadentify:
             exp.addSpectrum(spectrum)
 
         oms.MzMLFile().store(f"{output_folder}/{filename}.mzML", exp)
-        del exp 
+        del exp
+
+class MSdialParser():
+    def __init__(self, file_path: Path):
+        """
+        Initializes the MSdialParser with the given file path.
+        """
+        
+        from pygoslin.parser.Parser import LipidParser
+
+        self.lipid_parser = LipidParser()
+        
+        # Read and filter the file
+        self.msdial_ead = pd.read_csv(file_path, sep="\t")
+        self.msdial_ead = self.msdial_ead.dropna(subset=["MSMS spectrum"])
+        self.msdial_ead = self.msdial_ead[
+            (self.msdial_ead["Comment"] == "Annotation method: EieioDatabase_1") &
+            (self.msdial_ead["Isotope"] == 0)
+        ]
+
+        # Select relevant columns
+        cols = [
+            "RT (min)", "Precursor m/z", "Name", "Adduct", "Ontology",
+            "Reverse dot product", "Matched peaks count",
+            "Matched peaks percentage", "Total score"
+        ]
+        self.msdial_ead = self.msdial_ead[cols].copy()
+
+        # Replace comma with dot in numeric columns and convert to float
+        numeric_cols = [
+            "Precursor m/z", "RT (min)", "Reverse dot product",
+            "Matched peaks count", "Matched peaks percentage", "Total score"
+        ]
+        for col in numeric_cols:
+            self.msdial_ead[col] = self.msdial_ead[col].astype(str).str.replace(",", ".").astype(float)
+
+        # Clean lipid name
+        self.msdial_ead["Name"] = (
+            self.msdial_ead["Name"]
+            .str.replace(r"^w/o MS2: ", "", regex=True)
+            .str.split("|").str[-1]
+            .str.replace("/0:0", "")
+        )
+                
+    def lipid_info(self, name):
+        try:
+            parsed = self.lipid_parser.parse(name)
+            level_name = parsed.lipid.info.level.name
+        except Exception:
+            parsed, level_name = "UNDEFINED", "UNDEFINED"
+        return pd.Series([parsed, level_name], index=["parsed_lipid", "parsed_lipid_name"])
+
+    def check_db(self, lipid):
+        try:
+            db_defined = any(isinstance(fa.double_bonds, dict) for fa in lipid.lipid.fa_list)
+            db_check = lipid.lipid.info.db_num() > 0
+        except Exception:
+            db_defined, db_check = False, False
+        return pd.Series([db_defined, db_check], index=["DB defined", "DB check"])
+        
+    def parse(self):
+                                
+        self.msdial_ead[["parsed_lipid", "parsed_lipid_name"]] = self.msdial_ead["Name"].apply(self.lipid_info)
+        self.msdial_ead[["DB defined", "DB check"]] = self.msdial_ead["parsed_lipid"].apply(self.check_db)
+
+        # Standardize lipid structure label
+        self.msdial_ead["parsed_lipid_name"] = self.msdial_ead["parsed_lipid_name"].str.replace(
+            "COMPLETE_STRUCTURE", "STRUCTURE_DEFINED"
+        )
+
+        return self.msdial_ead
+    
+# TODO: Add other tools parser as class functions here
+
+
+class ParseSearchEngine():
+    def __init__(self):
+        pass
+    
+    @staticmethod
+    def parse(file_path: Path, search_engine: str):
+        
+        if search_engine == "msdial":
+            from eadentify.read_write import MSdialParser
+            parser_msdial = MSdialParser(file_path)
+            
+            return parser_msdial.parse()
+        # TODO: Add other tools parser here
+            
+            
