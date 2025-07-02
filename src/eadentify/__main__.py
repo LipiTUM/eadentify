@@ -37,7 +37,7 @@ def _parse_args():
 
 
 def main():
-    """Execution of oktoberfest from terminal."""
+    """Execution of eadentify from terminal."""
     args = _parse_args()
     ead_identification.run(args.config_path)
 
