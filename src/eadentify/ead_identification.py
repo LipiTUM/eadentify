@@ -1,7 +1,6 @@
 import datetime
 import logging
 from concurrent.futures import ProcessPoolExecutor, as_completed
-from typing import Optional
 
 import yaml
 from pygoslin.parser.Parser import LipidParser
@@ -40,7 +39,7 @@ def process_file(file_path, config):
 
     try:
         logger.debug(f"Processing file: {file_path}")
-        
+
         if file_path.suffix.lower() == ".mgf":
             logger.debug("File is in MGF format. Initializing Experiment class.")
             exp = Experiment(
@@ -103,7 +102,6 @@ def process_file(file_path, config):
 
 
 def process_files_parallel(mzml_files, config):
-
     number_of_cpu = config.number_of_cpu
 
     results = []
@@ -132,7 +130,6 @@ def process_files_parallel(mzml_files, config):
 
 
 def run(config_file: str):
-
     config = ConfigParser()
     config.parse(config_file)
     output_dir = config.output_dir
@@ -143,8 +140,10 @@ def run(config_file: str):
         "%(asctime)s - %(levelname)s - %(name)s::%(funcName)s %(message)s"
     )
     suffix = datetime.datetime.now().strftime("%Y_%m_%d-%H_%M_%S")
+    output_dir.mkdir(parents=True, exist_ok=True)
     logging_output = output_dir / f"log_{suffix}.log"
     file_handler = logging.FileHandler(filename=logging_output)
+
     file_handler.setLevel(log_level)
     file_handler.setFormatter(formatter)
     base_logger.addHandler(file_handler)
@@ -156,7 +155,6 @@ def run(config_file: str):
     do_parallel = config.do_parallel
 
     try:
-
         mzml_files = get_ms_files(config)
 
         if not mzml_files:
