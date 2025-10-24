@@ -44,7 +44,7 @@ mkdir -p "${DATABASE_DIR}" || {
 }
 
 # Zenodo URL (replace with actual link)
-ZENODO_URL="https://zenodo.org/record/1234567/files/database.zip?download=1"
+ZENODO_URL="https://zenodo.org/records/17434030/files/alex123_db.h5?download=1"
 ZENODO_FILE_NAME="alex123_db.h5"
 
 # Download database file from Zenodo
