@@ -5,7 +5,6 @@
 
 # Constants
 DATABASE_DIR="${PWD}/src/eadentify/database/alex123"
-GDOWN_FILE_ID="1A84yn5KhaP5kwybF0EDt_gN2g5b_Xufe"
 ENV_NAME="eadentify"
 PYTHON_VERSION="3.12"
 
@@ -26,15 +25,8 @@ if ! command -v conda &> /dev/null; then
     print_message red "Conda not found. Please install Anaconda/Miniconda first."
     exit 1
 fi
+conda config --add channels defaults
 
-# Install gdown if not present
-if ! command -v gdown &> /dev/null; then
-    print_message yellow "gdown not found. Installing..."
-    pip install gdown || {
-        print_message red "Failed to install gdown"
-        exit 1
-    }
-fi
 
 # Create database directory
 print_message green "Creating database"
@@ -46,13 +38,19 @@ mkdir -p "${DATABASE_DIR}" || {
 # Zenodo URL (replace with actual link)
 ZENODO_URL="https://zenodo.org/records/17434030/files/alex123_db.h5?download=1"
 ZENODO_FILE_NAME="alex123_db.h5"
+DB_PATH="${DATABASE_DIR}/${ZENODO_FILE_NAME}"
 
-# Download database file from Zenodo
-print_message green "Downloading database file from Zenodo..."
-wget -O "${DATABASE_DIR}/${ZENODO_FILE_NAME}" "${ZENODO_URL}" || {
-    print_message red "Failed to download database file from Zenodo"
-    exit 1
-}
+# Check and download if needed
+if [ -f "$DB_PATH" ]; then
+    print_message yellow "Database file already exists, skipping download."
+else
+    print_message green "Downloading database file from Zenodo..."
+    if ! wget -q -O "$DB_PATH" "$ZENODO_URL"; then
+        print_message red "Failed to download database file from Zenodo"
+        exit 1
+    fi
+    print_message green "Download completed successfully."
+fi
 
 # # Download database file
 # print_message green "Downloading database file..."
