@@ -29,6 +29,7 @@ class Experiment:
         mgf_file: Optional[str] = None,
         spectra: Optional[List["Spectrum"]] = None,
         combine_spectra: bool = True,
+        search_engine: str = "mzmine",
         **kwargs,
     ):
 
@@ -52,7 +53,7 @@ class Experiment:
 
         if mgf_file:
             self.file_name = os.path.basename(mgf_file)
-            self.ms_df = readMGF(mgf_file)
+            self.ms_df = readMGF(mgf_file, platform=search_engine)
             if combine_spectra:
                 logger.info(
                     f"MS2 spectra are automaticly merged: {self.file_name}",
@@ -97,7 +98,7 @@ class Experiment:
 
     def runMS2SpectrumMerge(
         self,
-        rt_tolerance: float = 30.0,
+        rt_tolerance: Optional[float] = 30.0,
         mz_tolerance: float = 0.01,
         mz_binning_width: float = 0.05,
         median_factor: int = 2,

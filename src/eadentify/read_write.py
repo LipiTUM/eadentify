@@ -8,7 +8,7 @@ import numpy as np
 import pyopenms as oms
 import pyteomics.mgf as py_mgf
 from pygoslin.domain.LipidLevel import LipidLevel
-from pyteomics import mgf, mzml
+from pyteomics import mgf
 
 from eadentify.spectrum import Spectrum
 
@@ -42,9 +42,9 @@ def readMGF(
     df = pd.DataFrame(columns=["PrecursorMz", "RT", "mzarray", "intarray"])
     fixed_file = Path(file)
     fixed_file.write_text(fixed_file.read_text().replace(":", "=").replace(",", "."))
-    if platform == "mzmine":
+    if platform.lower() == "mzmine":
         mgf_file = mgf.read(file, index_by_scans=True)
-    elif platform == "msdial":
+    elif platform.lower() == "msdial":
         mgf_file = mgf.read(file)
     else:
         raise ValueError("Platform not recognized")

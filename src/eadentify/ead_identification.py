@@ -48,6 +48,7 @@ def process_file(file_path, config):
                 mz_tolerance=config.mz_tolerance,
                 median_factor=config.median_factor,
                 combine_spectra=config.combine_spectra,
+                search_engine=config.search_engine,
             )
         elif file_path.suffix.lower() == ".mzml":
             logger.debug("File is in mzML format. Initializing Experiment class.")
@@ -71,6 +72,8 @@ def process_file(file_path, config):
             percentile=config.percentile,
             show_progress=config.show_progress,
             show_max=config.show_max,
+            median_factor=config.median_factor,
+            median_filtering=config.median_filtering,
         )
 
         if config.write_results:

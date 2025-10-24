@@ -2,10 +2,10 @@
 
 import logging
 import os
+import urllib.request
 from pathlib import Path
 from typing import List, Optional, Set
 
-import gdown
 import numpy as np
 import pandas as pd
 from pygoslin.domain.LipidFaBondType import LipidFaBondType
@@ -16,9 +16,7 @@ from eadentify.adduct import Adduct
 
 logger = logging.getLogger(__name__)
 
-# _ZENODO_URL = "https://zenodo.org/record/1234567/files/database.zip?download=1"
-_GDOWN_FILE_ID = "1A84yn5KhaP5kwybF0EDt_gN2g5b_Xufe"
-
+_ZENODO_URL="https://zenodo.org/records/17434030/files/alex123_db.h5?download=1"
 
 class LipidQuery:
     # TODO: add config targeted search query
@@ -30,6 +28,7 @@ class LipidQuery:
         logger.info("Alex123API: Loading ALEX123 database from a HDF file...")
 
         if not os.path.exists(self.hdf_path) and download_db:
+            logger.info("Alex123API: ALEX123 database not found. Downloading ALEX123 database from Zenodo...")
             self._download_alex123_db()
 
         try:
@@ -49,8 +48,13 @@ class LipidQuery:
             )
 
     def _download_alex123_db(self):
-        # TODO: adapt to zenodo (e.g. using urllib3)
-        gdown.download(id=_GDOWN_FILE_ID, output=self.hdf_path, quiet=False, fuzzy=True)
+        """Download the alex123_db.h5 file from Zenodo."""
+        logger.debug(f"Downloading alex123_db.h5 from Zenodo...\nURL: {_ZENODO_URL}")
+        try:
+            urllib.request.urlretrieve(_ZENODO_URL, self.hdf_path)
+            logger.debug(f"Download complete: {self.hdf_path}")
+        except Exception as e:
+            logger.info(f"Error downloading file: {e}")
 
     def get_database_table(self, table_name: str) -> pd.DataFrame:
         return self.alex123db[table_name]
