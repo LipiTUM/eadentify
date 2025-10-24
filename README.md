@@ -1,12 +1,11 @@
-# **EADentify: EIEIO-Based Lipid Identification**
+# **EADentify: Mining Lipid Double Bond Positions in Electron-Activated Dissociation Mass Spectra**
 
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue.svg)
 ![Version](https://img.shields.io/badge/version-0.1.0-green.svg)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 
-**EADentify** automates the workflow for lipid identification using **Electron-Activated Dissociation (EAD)** data.  
-It provides streamlined tools for data processing, report generation, and result delivery — built to be **user-friendly**, **customizable**, and **scalable**.  
-Whether you're a **developer**, **data scientist**, or **researcher**, EADentify helps simplify and accelerate your lipidomics workflow.
+**EADentify** automates the workflow for lipid identification from Electron-Activated Dissociation (EAD) data. It is designed to be easy to use, customizable, and scalable. Whether you're a developer, data scientist, or business analyst, this tool can help streamline your workflow.
+
 
 ---
 
