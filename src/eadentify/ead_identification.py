@@ -104,7 +104,7 @@ def process_file(file_path, config):
         return file_name, f"Error: {e}"
 
 
-def process_files_parallel(mzml_files, config):
+def process_files_parallel(raw_files, config):
     number_of_cpu = config.number_of_cpu
 
     results = []
@@ -112,7 +112,7 @@ def process_files_parallel(mzml_files, config):
         logger.debug("Initializing parallel processing.")
         with ProcessPoolExecutor(max_workers=number_of_cpu) as executor:
             futures = {
-                executor.submit(process_file, file, config): file for file in mzml_files
+                executor.submit(process_file, file, config): file for file in raw_files
             }
 
             for future in as_completed(futures):
@@ -158,18 +158,17 @@ def run(config_file: str):
     do_parallel = config.do_parallel
 
     try:
-        mzml_files = get_ms_files(config)
+        raw_files = get_ms_files(config)
 
-        if not mzml_files:
+        if not raw_files:
             logger.warning("No mzML files found in the folder.")
             raise FileNotFoundError
-
         if do_parallel:
             logger.info("Running parallel processing.")
-            results = process_files_parallel(mzml_files, config)
+            results = process_files_parallel(raw_files, config)
         else:
             logger.info("Running single-threaded processing.")
-            results = [process_file(file, config) for file in mzml_files]
+            results = [process_file(file, config) for file in raw_files]
 
         logger.info("Finished processing all files.")
         return results

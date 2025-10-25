@@ -1,0 +1,23 @@
+io:
+  import_dir: /cmnfs/home/c.saylan/Projects/Lipidomics/ead_identification/eadentify/nbs/tutorial/data
+  output_dir: /cmnfs/home/c.saylan/Projects/Lipidomics/ead_identification/eadentify/nbs/tutorial/
+  write_results: true
+sumspecies:
+  rt_tolerance: 25.0
+  mz_tolerance: 0.01
+  median_factor: 0.1
+headgroup:
+  hg_tolerance: 0.025
+  percentile: 90
+  percentage_headgroups: 0.3
+sn_position:
+  sn_tolerance: 0.025
+db_position:
+  db_tolerance: 0.025
+process:
+  show_max: 5
+  combine_spectra: false
+  do_parallel: false
+  number_of_cpu: 1
+logging:
+  log_level: INFO

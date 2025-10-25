@@ -1,7 +1,7 @@
 # **EADentify: Mining Lipid Double Bond Positions in Electron-Activated Dissociation Mass Spectra**
 
 ![License](https://img.shields.io/badge/license-GPL--3.0-blue.svg)
-![Version](https://img.shields.io/badge/version-0.1.0-green.svg)
+![Version](https://img.shields.io/badge/version-0.0.1-green.svg)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 
 **EADentify** automates the workflow for lipid identification from Electron-Activated Dissociation (EAD) data. It is designed to be easy to use, customizable, and scalable. Whether you're a developer, data scientist, or business analyst, this tool can help streamline your workflow.
@@ -90,7 +90,7 @@ process:
   show_max: 5
   combine_spectra: False
   do_parallel: True
-  number_of_cpu: 4
+  number_of_cpu: 4 #5GB per CPU/file
 ```
 
 #### **Step 2: Run the Workflow**
