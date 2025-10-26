@@ -16,7 +16,7 @@ from eadentify.adduct import Adduct
 
 logger = logging.getLogger(__name__)
 
-_ZENODO_URL="https://zenodo.org/records/17434030/files/alex123_db.h5?download=1"
+_ZENODO_URL="https://zenodo.org/records/17450626/files/alex123_db.h5?download=1"
 
 class LipidQuery:
     # TODO: add config targeted search query
